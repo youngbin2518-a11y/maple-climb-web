@@ -392,7 +392,7 @@
   let myUserId = null;
   let soundOn = localStorage.getItem('maple_sound') !== 'off';
 
-  const SUMMIT_M = 350;
+  const SUMMIT_M = 3000;
   const PX_PER_M = 20;
   const WORLD_W = 420;
 
@@ -691,7 +691,7 @@
           if (mx > 20 && mx < WORLD_W - 20) {
             lupins.push({
               x: mx, y: curY - ropeLen * 0.55, dir: -side,
-              timer: rand() * 1.5, interval: Math.max(1.4, 2.3 - m / 350)
+              timer: rand() * 1.5, interval: Math.max(1.4, 2.3 - m / 3000)
             });
           }
         }
