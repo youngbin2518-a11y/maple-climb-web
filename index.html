@@ -411,7 +411,30 @@
   const nickGateOverlay = document.getElementById('nickGateOverlay');
   const gateNickInput = document.getElementById('gateNickInput');
 
+  function savePos() {
+    try {
+      localStorage.setItem('maple_saved_pos', JSON.stringify({ x: player.x, y: player.y }));
+    } catch (e) {}
+  }
+
+  function restorePos() {
+    try {
+      const raw = localStorage.getItem('maple_saved_pos');
+      if (!raw) return;
+      const pos = JSON.parse(raw);
+      if (typeof pos.x === 'number' && typeof pos.y === 'number' && pos.y <= 0) {
+        player.x = Math.max(14, Math.min(WORLD_W - 14, pos.x));
+        player.y = pos.y;
+        player.vx = 0;
+        player.vy = 0;
+        player.grounded = true;
+        camY = player.y - canvas.height * 0.55;
+      }
+    } catch (e) {}
+  }
+
   async function initUser() {
+    restorePos();
     try {
       const res = await fetch('api/me', { headers: authHeaders });
       if (res.ok) {
@@ -794,6 +817,7 @@
   let lastSyncTime = 0;
 
   function resetGame() {
+    try { localStorage.removeItem('maple_saved_pos'); } catch (e) {}
     buildWorld();
     player.x = WORLD_W / 2;
     player.y = 0;
@@ -1138,6 +1162,8 @@
   const altFill = document.getElementById('altFill');
   const altMarker = document.getElementById('altMarker');
 
+  window.addEventListener('pagehide', savePos);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') savePos(); });
   initUser();
 
   let lastTime = performance.now();
@@ -1327,6 +1353,7 @@
     const curM = Math.max(0, Math.round(-player.y / PX_PER_M));
     if (curM > bestHeight) bestHeight = curM;
 
+    if (player.grounded || player.onRope) savePos();
     if (nickname && now - lastSyncTime > 3000) {
       lastSyncTime = now;
       syncScore(curM);
