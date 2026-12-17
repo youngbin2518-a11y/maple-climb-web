@@ -306,7 +306,7 @@
 
     <div class="hud-top">
       <div class="hud-left">
-        <div class="pill gold" id="heightPill">⛰️ 0m / 350m</div>
+        <div class="pill gold" id="heightPill">⛰️ 0m / 3000m</div>
         <div class="pill" id="bestPill">⭐ 최고 0m</div>
       </div>
       <div class="hud-right">
@@ -372,7 +372,7 @@
       <div class="card" style="text-align:center;">
         <div style="font-size:44px;">🏆</div>
         <h2>인내의 숲 정복!</h2>
-        <p style="margin:4px 0 10px; font-size:14px; color:#6b5b4d;">350m 정상에 올랐어요! 진정한 인내왕!</p>
+        <p style="margin:4px 0 10px; font-size:14px; color:#6b5b4d;">3,000m 정상에 올랐어요! 진정한 인내왕!</p>
         <button class="card-btn" id="btnPlayAgain">한 번 더 도전하기</button>
       </div>
     </div>
@@ -748,9 +748,9 @@
     // Summit Butter Tower!
     platforms.push({ x: WORLD_W / 2 - 95, y: maxY, w: 190, h: 28, type: 'summit', squish: 0 });
 
-    // Altitude-based Flying Obstacles: Birds (60~160m), Airplanes (155~255m), UFOs (250~340m)
-    for (let m = 65; m <= 160; m += 16) {
-      const dir = m % 32 === 1 ? -1 : 1;
+    // Altitude-based Flying Obstacles up to 3,000m: Birds (65~500m), Airplanes (500~1200m), UFOs (1200~2950m)
+    for (let m = 65; m <= 500; m += 28) {
+      const dir = (m % 56 < 28) ? 1 : -1;
       flyers.push({
         kind: 'bird',
         x: rand() * WORLD_W,
@@ -760,8 +760,8 @@
         hitR: 17
       });
     }
-    for (let m = 160; m <= 250; m += 18) {
-      const dir = m % 36 === 0 ? 1 : -1;
+    for (let m = 510; m <= 1200; m += 34) {
+      const dir = (m % 68 < 34) ? 1 : -1;
       flyers.push({
         kind: 'plane',
         x: rand() * WORLD_W,
@@ -771,14 +771,14 @@
         hitR: 22
       });
     }
-    for (let m = 255; m <= 335; m += 20) {
+    for (let m = 1220; m <= 2950; m += 42) {
       const dir = rand() < 0.5 ? 1 : -1;
       flyers.push({
         kind: 'ufo',
         x: rand() * WORLD_W,
         y: -m * PX_PER_M,
         dir: dir,
-        speed: 110 + rand() * 50,
+        speed: 115 + rand() * 60,
         hitR: 19
       });
     }
