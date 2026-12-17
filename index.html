@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>인내의 숲 : 정상으로!</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #1a1b26;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    position: relative;
+    background: #243b55;
+  }
+
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 260px;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Top HUD */
+  .hud-top {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pill {
+    background: rgba(28, 23, 20, 0.8);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-family: 'Jua', 'JetBrains Mono', sans-serif;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    backdrop-filter: blur(4px);
+  }
+
+  .pill.gold {
+    background: rgba(255, 209, 102, 0.95);
+    color: #2b2118;
+    border-color: #2b2118;
+  }
+
+  .hud-right {
+    display: flex;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .mini-btn {
+    background: rgba(255, 255, 255, 0.92);
+    color: #2b2118;
+    border: 2px solid #2b2118;
+    border-radius: 999px;
+    height: 32px;
+    padding: 0 9px;
+    font-family: 'Jua', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #2b2118;
+  }
+
+  .mini-btn:active {
+    transform: translateY(2px);
+    box-shadow: none;
+  }
+
+  .alt-bar {
+    position: absolute;
+    right: 10px;
+    top: 56px;
+    bottom: 140px;
+    width: 12px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    border-radius: 999px;
+    pointer-events: none;
+  }
+
+  .alt-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 0%;
+    background: linear-gradient(180deg, #ffd166, #ff85a1, #80ed99);
+    border-radius: 999px;
+  }
+
+  .alt-marker {
+    position: absolute;
+    left: -5px;
+    width: 18px;
+    height: 8px;
+    background: #ff4d6d;
+    border: 2px solid #fff;
+    border-radius: 4px;
+    transform: translateY(50%);
+    bottom: 0%;
+  }
+
+  /* Virtual Analog Joystick */
+  .joy-zone {
+    position: absolute;
+    left: 18px;
+    bottom: 20px;
+    width: 124px;
+    height: 124px;
+    border-radius: 50%;
+    background: rgba(20, 22, 28, 0.34);
+    border: 2px solid rgba(255, 255, 255, 0.38);
+    backdrop-filter: blur(2px);
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .joy-arrow {
+    position: absolute;
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 13px;
+    font-weight: 700;
+    pointer-events: none;
+  }
+  .joy-arrow.left { left: 10px; top: 50%; transform: translateY(-50%); }
+  .joy-arrow.right { right: 10px; top: 50%; transform: translateY(-50%); }
+  .joy-arrow.up { top: 8px; left: 50%; transform: translateX(-50%); }
+  .joy-arrow.down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+
+  .joy-knob {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.44);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+    transform: translate(0px, 0px);
+  }
+
+  .jump-circle {
+    position: absolute;
+    right: 22px;
+    bottom: 28px;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: rgba(20, 22, 28, 0.4);
+    border: 2.5px solid rgba(255, 255, 255, 0.68);
+    color: #fff;
+    font-family: 'Jua', sans-serif;
+    font-size: 19px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    z-index: 20;
+  }
+
+  .jump-circle:active, .jump-circle.active {
+    transform: scale(0.92);
+    background: rgba(255, 209, 102, 0.58);
+    border-color: #ffd166;
+  }
+
+  .jump-circle span {
+    font-size: 10px;
+    font-family: 'Pretendard', sans-serif;
+    opacity: 0.85;
+  }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.68);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 40;
+  }
+
+  .overlay.open { display: flex; }
+
+  .card {
+    background: #fffdf7;
+    color: #2b2118;
+    border: 3px solid #2b2118;
+    border-radius: 22px;
+    padding: 18px;
+    width: 100%;
+    max-width: 350px;
+    max-height: 82vh;
+    overflow-y: auto;
+    box-shadow: 0 8px 0 #2b2118;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card h2 {
+    font-family: 'Jua', sans-serif;
+    font-size: 20px;
+    margin: 0;
+  }
+
+  .rank-list { display: flex; flex-direction: column; gap: 6px; }
+  .rank-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #f5efe6;
+    border: 1.5px solid #d6ccc2;
+    font-size: 14px;
+  }
+  .rank-row.me { background: #fff3b0; border-color: #d48c00; font-weight: 700; }
+
+  .nick-row { display: flex; gap: 6px; }
+  .nick-input {
+    flex: 1;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 2px solid #2b2118;
+    font-family: 'Pretendard', sans-serif;
+    font-size: 15px;
+    touch-action: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .card-btn {
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 2px solid #2b2118;
+    background: #ffd166;
+    color: #2b2118;
+    font-family: 'Jua', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #2b2118;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="pill gold" id="heightPill">⛰️ 0m / 350m</div>
+        <div class="pill" id="bestPill">⭐ 최고 0m</div>
+      </div>
+      <div class="hud-right">
+        <button class="mini-btn" id="btnNick">✏️ 닉네임</button>
+        <button class="mini-btn" id="btnRank">🏆 순위</button>
+        <button class="mini-btn" id="btnSound">🔊</button>
+        <button class="mini-btn" id="btnRestart">🔄</button>
+      </div>
+    </div>
+
+    <div class="alt-bar">
+      <div class="alt-fill" id="altFill"></div>
+      <div class="alt-marker" id="altMarker"></div>
+    </div>
+
+    <!-- Virtual Analog Joystick -->
+    <div class="joy-zone" id="joyZone">
+      <span class="joy-arrow up">︿</span>
+      <span class="joy-arrow down">﹀</span>
+      <span class="joy-arrow left">‹</span>
+      <span class="joy-arrow right">›</span>
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+
+    <button class="jump-circle" id="btnJump">
+      JUMP
+      <span>점프</span>
+    </button>
+
+    <!-- Nickname Setup Gate -->
+    <div class="overlay" id="nickGateOverlay">
+      <div class="card">
+        <div style="text-align:center;">
+          <img src="char.png" alt="캐릭터" style="height:68px; image-rendering:pixelated;">
+        </div>
+        <h2 style="text-align:center;">닉네임을 정해 주세요!</h2>
+        <p style="margin:0; font-size:13px; color:#6b5b4d; text-align:center; line-height:1.45;">
+          로블록스 ASMR 버터 블록과 기계식 키보드 발판!<br>
+          원하는 닉네임으로 등반을 시작해 보세요.
+        </p>
+        <input type="text" id="gateNickInput" class="nick-input" maxlength="12" placeholder="원하는 닉네임 입력">
+        <button class="card-btn" id="gateStartBtn">시작하기</button>
+      </div>
+    </div>
+
+    <!-- Ranking Modal -->
+    <div class="overlay" id="rankOverlay">
+      <div class="card">
+        <div class="card-header">
+          <h2>🏆 1~30위 등반 랭킹</h2>
+          <button class="mini-btn" id="closeRank">✕</button>
+        </div>
+        <div class="nick-row">
+          <input type="text" id="nickInput" class="nick-input" maxlength="12" placeholder="닉네임">
+          <button class="card-btn" id="saveNickBtn">변경</button>
+        </div>
+        <div class="rank-list" id="rankList"></div>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div class="overlay" id="winOverlay">
+      <div class="card" style="text-align:center;">
+        <div style="font-size:44px;">🏆</div>
+        <h2>인내의 숲 정복!</h2>
+        <p style="margin:4px 0 10px; font-size:14px; color:#6b5b4d;">350m 정상에 올랐어요! 진정한 인내왕!</p>
+        <button class="card-btn" id="btnPlayAgain">한 번 더 도전하기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  let playerId = localStorage.getItem('maple_player_id');
+  if (!playerId) {
+    playerId = 'p_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem('maple_player_id', playerId);
+  }
+  const authHeaders = { 'X-Player-Id': playerId };
+  let nickname = localStorage.getItem('maple_nickname') || '';
+  let bestHeight = 0;
+  let myUserId = null;
+  let soundOn = localStorage.getItem('maple_sound') !== 'off';
+
+  const SUMMIT_M = 350;
+  const PX_PER_M = 20;
+  const WORLD_W = 420;
+
+  const charImg = new Image();
+  let charReady = false;
+  charImg.onload = () => { charReady = true; };
+  charImg.src = 'char.png';
+
+  const aptImg = new Image();
+  let aptReady = false;
+  aptImg.onload = () => { aptReady = true; };
+  aptImg.src = 'bg_apt.jpg';
+
+  let leaderboard = (window.initialData && window.initialData.leaderboard) ? window.initialData.leaderboard : [];
+
+  const nickGateOverlay = document.getElementById('nickGateOverlay');
+  const gateNickInput = document.getElementById('gateNickInput');
+
+  async function initUser() {
+    try {
+      const res = await fetch('api/me', { headers: authHeaders });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.leaderboard) leaderboard = d.leaderboard;
+        if (d.user_id) myUserId = d.user_id;
+        if (d.registered && d.name) {
+          nickname = d.name;
+          bestHeight = Math.max(bestHeight, d.best_m || 0);
+          localStorage.setItem('maple_nickname', nickname);
+          nickGateOverlay.classList.remove('open');
+          return;
+        }
+      }
+    } catch {}
+
+    if (!nickname) {
+      nickGateOverlay.classList.add('open');
+    }
+  }
+
+  async function syncScore(curM) {
+    if (!nickname) return;
+    try {
+      const res = await fetch('api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Player-Id': playerId },
+        body: JSON.stringify({ name: nickname, cur_m: curM, best_m: bestHeight })
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.leaderboard) leaderboard = d.leaderboard;
+        if (d.me) myUserId = d.me;
+      }
+    } catch {}
+  }
+
+  async function refreshRank() {
+    try {
+      const res = await fetch('api/rank', { headers: authHeaders });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.leaderboard) leaderboard = d.leaderboard;
+        if (d.me) myUserId = d.me;
+      }
+    } catch {}
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshRank();
+  });
+
+  document.getElementById('gateStartBtn').addEventListener('click', () => {
+    const val = gateNickInput.value.trim();
+    if (!val) { gateNickInput.focus(); return; }
+    nickname = val;
+    localStorage.setItem('maple_nickname', nickname);
+    nickGateOverlay.classList.remove('open');
+    syncScore(Math.max(0, Math.round(-player.y / PX_PER_M)));
+  });
+
+  document.getElementById('btnNick').addEventListener('click', () => {
+    gateNickInput.value = nickname;
+    nickGateOverlay.classList.add('open');
+    setTimeout(() => gateNickInput.focus(), 50);
+  });
+
+  // --- ASMR Sound Synthesizers (Keyboard Thock + Butter Squish + Wax Pop) ---
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!soundOn) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  // 1. Mechanical Keyboard "Thock & Clack" Switch Sound
+  function playKeyThock() {
+    const ctxA = ensureAudio(); if (!ctxA) return;
+    try {
+      const t = ctxA.currentTime;
+      // High tactile click
+      const osc1 = ctxA.createOscillator();
+      const g1 = ctxA.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(1750, t);
+      osc1.frequency.exponentialRampToValueAtTime(320, t + 0.024);
+      g1.gain.setValueAtTime(0.24, t);
+      g1.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+      osc1.connect(g1); g1.connect(ctxA.destination);
+      osc1.start(t); osc1.stop(t + 0.04);
+
+      // Deep bottom-out thock resonance
+      const osc2 = ctxA.createOscillator();
+      const g2 = ctxA.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(160, t);
+      osc2.frequency.exponentialRampToValueAtTime(65, t + 0.055);
+      g2.gain.setValueAtTime(0.28, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+      osc2.connect(g2); g2.connect(ctxA.destination);
+      osc2.start(t); osc2.stop(t + 0.07);
+    } catch {}
+  }
+
+  // 2. Soft Creamy Salted Butter Squish ("쩌억/쫀득" ASMR)
+  function playButterSquish() {
+    const ctxA = ensureAudio(); if (!ctxA) return;
+    try {
+      const t = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, t);
+      osc.frequency.exponentialRampToValueAtTime(110, t + 0.08);
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+      osc.connect(g); g.connect(ctxA.destination);
+      osc.start(t); osc.stop(t + 0.12);
+
+      // Soft squish shimmer
+      const osc2 = ctxA.createOscillator();
+      const g2 = ctxA.createGain();
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(650, t);
+      osc2.frequency.exponentialRampToValueAtTime(220, t + 0.04);
+      g2.gain.setValueAtTime(0.08, t);
+      g2.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      osc2.connect(g2); g2.connect(ctxA.destination);
+      osc2.start(t); osc2.stop(t + 0.07);
+    } catch {}
+  }
+
+  // 3. Pop-it Bubble Pop
+  function playWaxPop() {
+    const ctxA = ensureAudio(); if (!ctxA) return;
+    try {
+      const t = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(420, t);
+      osc.frequency.exponentialRampToValueAtTime(940, t + 0.04);
+      g.gain.setValueAtTime(0.2, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+      osc.connect(g); g.connect(ctxA.destination);
+      osc.start(t); osc.stop(t + 0.09);
+    } catch {}
+  }
+
+  function playHitSound() {
+    const ctxA = ensureAudio(); if (!ctxA) return;
+    try {
+      const t = ctxA.currentTime;
+      const osc = ctxA.createOscillator();
+      const g = ctxA.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, t);
+      osc.frequency.exponentialRampToValueAtTime(75, t + 0.18);
+      g.gain.setValueAtTime(0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+      osc.connect(g); g.connect(ctxA.destination);
+      osc.start(t); osc.stop(t + 0.21);
+    } catch {}
+  }
+
+  const platforms = [];
+  const ropes = [];
+  const traps = [];
+  const lupins = [];
+  const bananas = [];
+  const flyers = []; // Birds (60~160m), Airplanes (155~255m), UFOs (245~350m)
+  const stars = Array.from({ length: 55 }, () => ({
+    x: Math.random() * WORLD_W,
+    y: Math.random(),
+    r: 0.8 + Math.random() * 1.8,
+    tw: Math.random() * Math.PI * 2
+  }));
+  const particles = [];
+
+  const KEY_LETTERS = ['A', 'B', 'C', 'D', 'SPACE', 'ESC', 'W', 'A', 'S', 'D', 'SHIFT'];
+
+  function buildWorld() {
+    platforms.length = 0;
+    ropes.length = 0;
+    traps.length = 0;
+    lupins.length = 0;
+    bananas.length = 0;
+    flyers.length = 0;
+
+    // Ground platform
+    platforms.push({ x: 0, y: 0, w: WORLD_W, h: 42, type: 'ground', squish: 0 });
+
+    let curY = -78;
+    // Guaranteed balanced Left -> Center -> Right -> Center lane oscillation!
+    const LANES = [
+      { cx: 72 },   // Left lane
+      { cx: 210 },  // Center lane
+      { cx: 348 },  // Right lane
+      { cx: 210 }   // Center lane
+    ];
+    let laneIdx = 0;
+    let seed = 4242;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    }
+
+    const maxY = -SUMMIT_M * PX_PER_M;
+    let stepIdx = 0;
+
+    while (curY > maxY + 100) {
+      stepIdx++;
+      const m = Math.round(-curY / PX_PER_M);
+
+      laneIdx = (laneIdx + 1) % LANES.length;
+      const targetCx = LANES[laneIdx].cx + (rand() * 26 - 13);
+
+      // Choose platform aesthetic: 'butter' vs 'keyboard' vs 'wax'
+      let kind = 'butter';
+      const kRoll = rand();
+      if (kRoll < 0.42) kind = 'butter';
+      else if (kRoll < 0.78) kind = 'keyboard';
+      else kind = 'wax';
+
+      let w = 78;
+      if (kind === 'butter') {
+        w = 82 + Math.floor(rand() * 24); // 82 ~ 106px
+      } else if (kind === 'keyboard') {
+        // 1 key (42px) or 2 keys (80px)
+        w = rand() < 0.45 ? 44 : 82;
+      } else {
+        w = 54 + Math.floor(rand() * 26);
+      }
+
+      let nx = Math.max(16, Math.min(WORLD_W - w - 16, targetCx - w / 2));
+
+      // Rope section every ~12 steps
+      if (stepIdx % 12 === 0 && m < 310) {
+        const ropeX = Math.max(60, Math.min(WORLD_W - 60, nx + w / 2));
+        const ropeLen = 135;
+        ropes.push({ x: ropeX, topY: curY - ropeLen, botY: curY + 10 });
+        const landW = 82;
+        const landX = Math.max(16, Math.min(WORLD_W - landW - 16, ropeX - landW / 2));
+        platforms.push({
+          x: landX, y: curY - ropeLen, w: landW, h: 22,
+          type: 'butter', squish: 0
+        });
+        if (m >= 40) {
+          const side = ropeX > WORLD_W / 2 ? -1 : 1;
+          const mx = side > 0 ? ropeX + 110 : ropeX - 110;
+          if (mx > 20 && mx < WORLD_W - 20) {
+            lupins.push({
+              x: mx, y: curY - ropeLen * 0.55, dir: -side,
+              timer: rand() * 1.5, interval: Math.max(1.4, 2.3 - m / 350)
+            });
+          }
+        }
+        curY -= (ropeLen + 74);
+        continue;
+      }
+
+      let moveType = 'static';
+      const mRoll = rand();
+      if (m >= 45 && mRoll < 0.22) moveType = 'moving';
+      else if (m >= 90 && mRoll < 0.40) moveType = 'fade';
+
+      const keyChar = KEY_LETTERS[(stepIdx + Math.floor(rand() * 3)) % KEY_LETTERS.length];
+
+      platforms.push({
+        x: nx, y: curY, baseX: nx, w: w, h: 22,
+        type: kind,
+        moveType: moveType,
+        keyChar: keyChar,
+        dir: rand() < 0.5 ? 1 : -1,
+        speed: 42 + rand() * 42,
+        squish: 0,
+        fadeTimer: 0,
+        faded: false
+      });
+
+      // Spear Traps on wider platforms
+      if (w >= 70 && kind !== 'keyboard' && m >= 35 && rand() < 0.32) {
+        traps.push({
+          x: nx + w / 2,
+          y: curY,
+          phase: rand() * Math.PI * 2,
+          period: Math.max(1.8, 2.8 - m / 400)
+        });
+      }
+
+      // Extra branch stepping stone on the other side
+      if (rand() < 0.32 && stepIdx > 2) {
+        const oppLane = targetCx < 210 ? 340 : 80;
+        const oppW = 44;
+        platforms.push({
+          x: Math.max(16, Math.min(WORLD_W - oppW - 16, oppLane - oppW / 2 + (rand() * 20 - 10))),
+          y: curY - 12, w: oppW, h: 22,
+          type: 'keyboard',
+          moveType: 'fade',
+          keyChar: KEY_LETTERS[(stepIdx + 4) % KEY_LETTERS.length],
+          squish: 0, fadeTimer: 0, faded: false
+        });
+      }
+
+      curY -= (72 + rand() * 22);
+    }
+
+    // Summit Butter Tower!
+    platforms.push({ x: WORLD_W / 2 - 95, y: maxY, w: 190, h: 28, type: 'summit', squish: 0 });
+
+    // Altitude-based Flying Obstacles: Birds (60~160m), Airplanes (155~255m), UFOs (250~340m)
+    for (let m = 65; m <= 160; m += 16) {
+      const dir = m % 32 === 1 ? -1 : 1;
+      flyers.push({
+        kind: 'bird',
+        x: rand() * WORLD_W,
+        y: -m * PX_PER_M,
+        dir: dir,
+        speed: 85 + rand() * 55,
+        hitR: 17
+      });
+    }
+    for (let m = 160; m <= 250; m += 18) {
+      const dir = m % 36 === 0 ? 1 : -1;
+      flyers.push({
+        kind: 'plane',
+        x: rand() * WORLD_W,
+        y: -m * PX_PER_M,
+        dir: dir,
+        speed: 135 + rand() * 65,
+        hitR: 22
+      });
+    }
+    for (let m = 255; m <= 335; m += 20) {
+      const dir = rand() < 0.5 ? 1 : -1;
+      flyers.push({
+        kind: 'ufo',
+        x: rand() * WORLD_W,
+        y: -m * PX_PER_M,
+        dir: dir,
+        speed: 110 + rand() * 50,
+        hitR: 19
+      });
+    }
+  }
+  buildWorld();
+
+  function getGhostSpot(meters, idx) {
+    const targetY = -meters * PX_PER_M;
+    let bestP = platforms[0];
+    let bestDiff = Infinity;
+    for (const p of platforms) {
+      const d = Math.abs(p.y - targetY);
+      if (d < bestDiff) { bestDiff = d; bestP = p; }
+    }
+    const frac = 0.25 + ((idx * 37) % 50) / 100;
+    return { x: bestP.x + bestP.w * frac, y: bestP.y };
+  }
+
+  const player = {
+    x: WORLD_W / 2,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    grounded: true,
+    onRope: null,
+    coyote: 0,
+    jumpBuffer: 0,
+    invuln: 0,
+    walkFrame: 0,
+    won: false
+  };
+
+  let camY = 0;
+  let floatingMsgs = [];
+  let lastSyncTime = 0;
+
+  function resetGame() {
+    buildWorld();
+    player.x = WORLD_W / 2;
+    player.y = 0;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = true;
+    player.onRope = null;
+    player.invuln = 0;
+    player.won = false;
+    camY = 0;
+    document.getElementById('winOverlay').classList.remove('open');
+  }
+
+  let joyAxisX = 0;
+  let joyAxisY = 0;
+  const joyZone = document.getElementById('joyZone');
+  const joyKnob = document.getElementById('joyKnob');
+  let joyPointerId = null;
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.34;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    const nx = dx / maxR;
+    const ny = dy / maxR;
+    joyAxisX = Math.abs(nx) < 0.14 ? 0 : nx;
+    joyAxisY = Math.abs(ny) < 0.25 ? 0 : ny;
+  }
+
+  joyZone.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    updateJoystick(e.clientX, e.clientY);
+  });
+  const resetJoy = (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    joyPointerId = null;
+    joyAxisX = 0;
+    joyAxisY = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  };
+  joyZone.addEventListener('pointerup', resetJoy);
+  joyZone.addEventListener('pointercancel', resetJoy);
+
+  const btnJump = document.getElementById('btnJump');
+  btnJump.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    player.jumpBuffer = 0.14;
+    btnJump.classList.add('active');
+  });
+  btnJump.addEventListener('pointerup', () => btnJump.classList.remove('active'));
+  btnJump.addEventListener('pointercancel', () => btnJump.classList.remove('active'));
+
+  const keyInput = { left: false, right: false, up: false, down: false };
+  window.addEventListener('keydown', (e) => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyInput.left = true;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keyInput.right = true;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keyInput.up = true;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keyInput.down = true;
+    if (e.code === 'Space' && !e.repeat) {
+      e.preventDefault();
+      player.jumpBuffer = 0.14;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') keyInput.left = false;
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') keyInput.right = false;
+    if (e.code === 'ArrowUp' || e.code === 'KeyW') keyInput.up = false;
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') keyInput.down = false;
+  });
+
+  document.getElementById('btnSound').addEventListener('click', () => {
+    soundOn = !soundOn;
+    localStorage.setItem('maple_sound', soundOn ? 'on' : 'off');
+    document.getElementById('btnSound').textContent = soundOn ? '🔊' : '🔇';
+  });
+  document.getElementById('btnSound').textContent = soundOn ? '🔊' : '🔇';
+
+  document.getElementById('btnRestart').addEventListener('click', resetGame);
+  document.getElementById('btnPlayAgain').addEventListener('click', resetGame);
+
+  const rankOverlay = document.getElementById('rankOverlay');
+  function renderRankModal() {
+    document.getElementById('nickInput').value = nickname;
+    const list = document.getElementById('rankList');
+    const items = leaderboard.slice(0, 30);
+    if (items.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#6b5b4d;padding:12px;">아직 등록된 등반가가 없어요!</div>';
+      return;
+    }
+    list.innerHTML = '';
+    items.forEach((entry, idx) => {
+      const isMe = (myUserId && entry.user_id === myUserId) || (!myUserId && entry.name === nickname);
+      const row = document.createElement('div');
+      row.className = 'rank-row' + (isMe ? ' me' : '');
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}위`;
+      const left = document.createElement('span');
+      left.textContent = `${medal} ${entry.name}`;
+      const right = document.createElement('span');
+      right.style.fontFamily = 'JetBrains Mono, monospace';
+      right.style.fontWeight = '700';
+      right.textContent = `${entry.best_m}m`;
+      row.appendChild(left);
+      row.appendChild(right);
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('btnRank').addEventListener('click', () => {
+    refreshRank().then(renderRankModal);
+    renderRankModal();
+    rankOverlay.classList.add('open');
+  });
+  document.getElementById('closeRank').addEventListener('click', () => rankOverlay.classList.remove('open'));
+  document.getElementById('saveNickBtn').addEventListener('click', () => {
+    const val = document.getElementById('nickInput').value.trim();
+    if (!val) return;
+    nickname = val;
+    localStorage.setItem('maple_nickname', nickname);
+    syncScore(Math.max(0, Math.round(-player.y / PX_PER_M))).then(renderRankModal);
+  });
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  function resize() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    canvas.width = r.width;
+    canvas.height = r.height;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function drawSpriteChar(x, y, facing, vx, grounded, frame, alpha, label) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+
+    if (label) {
+      ctx.font = 'bold 11px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(label).width + 10;
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(-tw / 2, -68, tw, 16, 5);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(label, 0, -56);
+    }
+
+    const bob = grounded && Math.abs(vx) > 10 ? Math.abs(Math.sin(frame * 14)) * 3 : 0;
+    if (facing < 0) ctx.scale(-1, 1);
+
+    if (charReady) {
+      ctx.drawImage(charImg, -15, -50 - bob, 30, 50);
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(-12, -40 - bob, 24, 40);
+    }
+    ctx.restore();
+  }
+
+  // --- High-Quality 3D Roblox ASMR Platforms ---
+
+  // 1. Salted Butter 4oz Block (스샷 그대로 구현!)
+  function drawButterBlock(p, drawY, drawH) {
+    // 3D Block Extrusion (Bottom & Right sides)
+    ctx.fillStyle = '#d4a318';
+    ctx.beginPath();
+    ctx.roundRect(p.x, drawY + 5, p.w, drawH, 7);
+    ctx.fill();
+
+    // Golden Yellow Butter Slab
+    const butterGrad = ctx.createLinearGradient(p.x, drawY, p.x, drawY + drawH);
+    butterGrad.addColorStop(0, '#fff59d');
+    butterGrad.addColorStop(0.35, '#ffee58');
+    butterGrad.addColorStop(1, '#fbc02d');
+    ctx.fillStyle = butterGrad;
+    ctx.beginPath();
+    ctx.roundRect(p.x, drawY, p.w, drawH, 7);
+    ctx.fill();
+
+    // White Parchment Paper Wrap Bands on ends
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.fillRect(p.x, drawY, 14, drawH);
+    ctx.fillRect(p.x + p.w - 14, drawY, 14, drawH);
+
+    // Blue "BUTTER" & "4oz." typography
+    ctx.fillStyle = '#1e3d59';
+    ctx.font = '900 13px Barlow Condensed, Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('BUTTER', p.x + p.w / 2, drawY + drawH * 0.58);
+
+    ctx.fillStyle = '#17b978';
+    ctx.font = '700 8px JetBrains Mono, sans-serif';
+    ctx.fillText('4oz. NET WT.', p.x + p.w / 2, drawY + drawH * 0.88);
+
+    // Glossy Sheen
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.beginPath();
+    ctx.roundRect(p.x + 16, drawY + 2, p.w - 32, 3.5, 2);
+    ctx.fill();
+  }
+
+  // 2. Mechanical Keyboard Keycaps (스샷 속 A, B, C, D 기계식 키보드!)
+  function drawKeyboardBlock(p, drawY, drawH) {
+    const keyCount = p.w > 60 ? 2 : 1;
+    const kw = (p.w - (keyCount - 1) * 4) / keyCount;
+
+    for (let k = 0; k < keyCount; k++) {
+      const kx = p.x + k * (kw + 4);
+      const ky = drawY;
+
+      // Dark Switch Base Plate
+      ctx.fillStyle = '#212529';
+      ctx.beginPath();
+      ctx.roundRect(kx, ky + 4, kw, drawH, 6);
+      ctx.fill();
+
+      // Keycap Beveled Body (Lime / White custom keycaps!)
+      const capGrad = ctx.createLinearGradient(kx, ky, kx, ky + drawH);
+      capGrad.addColorStop(0, '#cbf3f0');
+      capGrad.addColorStop(0.3, '#70e000');
+      capGrad.addColorStop(1, '#38b000');
+      ctx.fillStyle = capGrad;
+      ctx.beginPath();
+      ctx.roundRect(kx, ky, kw, drawH - 2, 6);
+      ctx.fill();
+
+      // Top Inset Dish
+      ctx.fillStyle = '#9ef01a';
+      ctx.beginPath();
+      ctx.roundRect(kx + 3, ky + 2, kw - 6, drawH - 7, 4);
+      ctx.fill();
+
+      // Big Bold Legend Letter (A, B, C, D, etc.)
+      ctx.fillStyle = '#1b263b';
+      ctx.font = '900 13px Jua, sans-serif';
+      ctx.textAlign = 'center';
+      const char = (k === 0 ? p.keyChar : 'B') || 'A';
+      ctx.fillText(char, kx + kw / 2, ky + (drawH - 2) * 0.65);
+    }
+  }
+
+  // 3. Pop-it Wax Jelly
+  function drawWaxJellyBlock(p, drawY, drawH) {
+    ctx.fillStyle = '#c9184a';
+    ctx.beginPath(); ctx.roundRect(p.x, drawY + 5, p.w, drawH, 9); ctx.fill();
+
+    const jg = ctx.createLinearGradient(p.x, drawY, p.x, drawY + drawH);
+    jg.addColorStop(0, '#ffb3c6');
+    jg.addColorStop(0.5, '#ff7597');
+    jg.addColorStop(1, '#d93860');
+    ctx.fillStyle = jg;
+    ctx.beginPath(); ctx.roundRect(p.x, drawY, p.w, drawH, 9); ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.roundRect(p.x + 4, drawY + 2, p.w - 8, 3, 2); ctx.fill();
+  }
+
+  function drawPlatform(p, screenY) {
+    if (p.faded) return;
+    ctx.save();
+    if (p.fadeTimer > 0) ctx.globalAlpha = Math.max(0.25, 1 - p.fadeTimer / 0.65);
+
+    const sq = p.squish * 6; // Squish compression distance
+    const drawY = screenY + sq;
+    const drawH = Math.max(12, p.h - sq * 0.4);
+
+    if (p.type === 'ground') {
+      const gg = ctx.createLinearGradient(0, drawY, 0, drawY + p.h + 40);
+      gg.addColorStop(0, '#52b788');
+      gg.addColorStop(1, '#2d6a4f');
+      ctx.fillStyle = gg;
+      ctx.fillRect(p.x, drawY, p.w, p.h + 40);
+      ctx.fillStyle = '#95d5b2';
+      ctx.fillRect(p.x, drawY, p.w, 6);
+      ctx.restore();
+      return;
+    }
+
+    if (p.type === 'summit') {
+      ctx.fillStyle = '#b87700';
+      ctx.beginPath(); ctx.roundRect(p.x, drawY + 6, p.w, 24, 10); ctx.fill();
+      const sg = ctx.createLinearGradient(p.x, drawY, p.x, drawY + 24);
+      sg.addColorStop(0, '#fff3b0'); sg.addColorStop(1, '#ffd166');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(p.x, drawY, p.w, 24, 10); ctx.fill(); ctx.stroke();
+      ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🏆', p.x + p.w / 2, drawY - 12);
+      ctx.restore();
+      return;
+    }
+
+    if (p.type === 'butter') {
+      drawButterBlock(p, drawY, drawH);
+    } else if (p.type === 'keyboard') {
+      drawKeyboardBlock(p, drawY, drawH);
+    } else {
+      drawWaxJellyBlock(p, drawY, drawH);
+    }
+
+    if (p.moveType === 'fade') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 3]);
+      ctx.strokeRect(p.x + 2, drawY + 2, p.w - 4, drawH - 4);
+      ctx.setLineDash([]);
+    }
+
+    ctx.restore();
+  }
+
+  function applyKnockback(dirX) {
+    if (player.invuln > 0) return;
+    player.invuln = 1.0;
+    player.onRope = null;
+    player.grounded = false;
+    player.vx = dirX * 230;
+    player.vy = -310;
+    playHitSound();
+    floatingMsgs.push({ x: player.x, y: player.y - 52, text: '으악!', life: 0.8 });
+  }
+
+  const heightPill = document.getElementById('heightPill');
+  const bestPill = document.getElementById('bestPill');
+  const altFill = document.getElementById('altFill');
+  const altMarker = document.getElementById('altMarker');
+
+  initUser();
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.035, (now - lastTime) / 1000);
+    lastTime = now;
+    const timeSec = now / 1000;
+
+    if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+    for (const p of platforms) {
+      if (p.squish > 0) p.squish = Math.max(0, p.squish - dt * 6.5);
+      if (p.moveType === 'moving') {
+        p.x += p.dir * p.speed * dt;
+        if (p.x < 12) { p.x = 12; p.dir = 1; }
+        if (p.x + p.w > WORLD_W - 12) { p.x = WORLD_W - 12 - p.w; p.dir = -1; }
+      }
+      if (p.moveType === 'fade' && p.fadeTimer > 0 && !p.faded) {
+        p.fadeTimer += dt;
+        if (p.fadeTimer >= 0.65) {
+          p.faded = true;
+          setTimeout(() => { p.faded = false; p.fadeTimer = 0; }, 2200);
+        }
+      }
+    }
+
+    for (const l of lupins) {
+      l.timer += dt;
+      if (l.timer >= l.interval) {
+        l.timer = 0;
+        bananas.push({ x: l.x, y: l.y - 12, vx: l.dir * 135, vy: -80, life: 3.5 });
+      }
+    }
+
+    for (let i = bananas.length - 1; i >= 0; i--) {
+      const b = bananas[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+      b.vy += 120 * dt;
+      b.life -= dt;
+      if (b.life <= 0 || b.x < -20 || b.x > WORLD_W + 20) {
+        bananas.splice(i, 1);
+        continue;
+      }
+      if (Math.abs(b.x - player.x) < 18 && Math.abs(b.y - (player.y - 24)) < 22) {
+        applyKnockback(b.vx >= 0 ? 1 : -1);
+        bananas.splice(i, 1);
+      }
+    }
+
+    let axisX = joyAxisX;
+    let axisY = joyAxisY;
+    if (keyInput.left && !keyInput.right) axisX = -1;
+    else if (keyInput.right && !keyInput.left) axisX = 1;
+    if (keyInput.up && !keyInput.down) axisY = -1;
+    else if (keyInput.down && !keyInput.up) axisY = 1;
+
+    const gateOpen = nickGateOverlay.classList.contains('open');
+
+    if (!gateOpen && !player.onRope && Math.abs(axisY) > 0.45 && player.invuln <= 0.6) {
+      for (const r of ropes) {
+        if (Math.abs(player.x - r.x) < 20 && player.y >= r.topY && player.y <= r.botY + 12) {
+          player.onRope = r;
+          player.x = r.x;
+          player.vx = 0;
+          player.vy = 0;
+          player.grounded = false;
+          break;
+        }
+      }
+    }
+
+    if (player.jumpBuffer > 0) player.jumpBuffer = Math.max(0, player.jumpBuffer - dt);
+
+    if (player.onRope) {
+      player.y += axisY * 140 * dt;
+      if (player.y < player.onRope.topY) {
+        player.y = player.onRope.topY;
+        player.onRope = null;
+      } else if (player.y > player.onRope.botY) {
+        player.onRope = null;
+      }
+      if (player.jumpBuffer > 0 && !gateOpen) {
+        player.onRope = null;
+        player.vy = -490;
+        player.vx = axisX * 210;
+        player.jumpBuffer = 0;
+        playWaxPop();
+      }
+    } else {
+      const moveSpeed = 215;
+      if (player.invuln <= 0.65) {
+        if (axisX !== 0 && !gateOpen) {
+          player.vx = moveSpeed * axisX;
+          player.facing = axisX < 0 ? -1 : 1;
+          player.walkFrame += dt;
+        } else {
+          player.vx *= 0.72;
+          if (Math.abs(player.vx) < 5) player.vx = 0;
+        }
+      }
+
+      if (player.grounded) player.coyote = 0.1;
+      else player.coyote = Math.max(0, player.coyote - dt);
+
+      if (player.jumpBuffer > 0 && player.coyote > 0 && !gateOpen) {
+        player.vy = -515;
+        player.grounded = false;
+        player.coyote = 0;
+        player.jumpBuffer = 0;
+      }
+
+      const prevY = player.y;
+      player.vy += 1180 * dt;
+      if (player.vy > 750) player.vy = 750;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      if (player.x < 14) player.x = 14;
+      if (player.x > WORLD_W - 14) player.x = WORLD_W - 14;
+
+      player.grounded = false;
+      if (player.vy >= 0) {
+        for (const p of platforms) {
+          if (p.faded) continue;
+          const withinX = player.x + 10 > p.x && player.x - 10 < p.x + p.w;
+          if (withinX && prevY <= p.y + 6 && player.y >= p.y) {
+            const wasAir = prevY < p.y - 2;
+            player.y = p.y;
+            player.vy = 0;
+            player.grounded = true;
+            if (wasAir) {
+              p.squish = 1.0;
+              if (p.type === 'butter') {
+                playButterSquish();
+                for (let k = 0; k < 5; k++) {
+                  particles.push({
+                    x: player.x + (Math.random() - 0.5) * 16, y: p.y,
+                    vx: (Math.random() - 0.5) * 80, vy: -Math.random() * 70 - 20,
+                    color: '#fff59d', life: 0.42
+                  });
+                }
+              } else if (p.type === 'keyboard') {
+                playKeyThock();
+                for (let k = 0; k < 4; k++) {
+                  particles.push({
+                    x: player.x + (Math.random() - 0.5) * 14, y: p.y,
+                    vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60 - 20,
+                    color: '#a7c957', life: 0.35
+                  });
+                }
+              } else {
+                playWaxPop();
+              }
+            }
+            if (p.moveType === 'moving') player.x += p.dir * p.speed * dt;
+            if (p.moveType === 'fade' && p.fadeTimer === 0) p.fadeTimer = 0.01;
+            if (p.type === 'summit' && !player.won) {
+              player.won = true;
+              playKeyThock();
+              document.getElementById('winOverlay').classList.add('open');
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    for (const tr of traps) {
+      const cycle = Math.sin((timeSec / tr.period) * Math.PI * 2 + tr.phase);
+      tr.active = cycle > 0.35;
+      if (tr.active && Math.abs(player.x - tr.x) < 16 && Math.abs(player.y - tr.y) < 18) {
+        applyKnockback(player.x >= tr.x ? 1 : -1);
+      }
+    }
+
+    // Update & Collide Birds / Airplanes / UFOs
+    for (const f of flyers) {
+      f.x += f.dir * f.speed * dt;
+      if (f.dir > 0 && f.x > WORLD_W + 45) f.x = -45;
+      if (f.dir < 0 && f.x < -45) f.x = WORLD_W + 45;
+      if (Math.abs(player.x - f.x) < f.hitR && Math.abs((player.y - 24) - f.y) < f.hitR) {
+        applyKnockback(f.dir);
+      }
+    }
+
+    const curM = Math.max(0, Math.round(-player.y / PX_PER_M));
+    if (curM > bestHeight) bestHeight = curM;
+
+    if (nickname && now - lastSyncTime > 3000) {
+      lastSyncTime = now;
+      syncScore(curM);
+    }
+
+    const targetCamY = player.y - canvas.height * 0.55;
+    camY += (targetCamY - camY) * Math.min(1, dt * 8);
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+    if (curM < 70) {
+      sky.addColorStop(0, '#56ccf2'); sky.addColorStop(1, '#e0f7fa');
+    } else if (curM < 160) {
+      sky.addColorStop(0, '#2f80ed'); sky.addColorStop(1, '#a8e0ff');
+    } else if (curM < 245) {
+      sky.addColorStop(0, '#4a154b'); sky.addColorStop(0.55, '#d65db1'); sky.addColorStop(1, '#ff9671');
+    } else {
+      sky.addColorStop(0, '#050816'); sky.addColorStop(1, '#12183a');
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    // 1st Floor Background: 당하동 탑스빌 아파트 (anchored near ground, scrolls down as you climb!)
+    if (aptReady) {
+      const groundScreenY = 0 - camY;
+      const bgH = Math.max(h, 620);
+      const bgW = Math.max(w, bgH * (aptImg.width / aptImg.height));
+      const bgX = (w - bgW) / 2;
+      const bgY = groundScreenY + 42 - bgH;
+      if (bgY < h && bgY + bgH > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(0.92, 1 - (curM - 25) / 45));
+        ctx.drawImage(aptImg, bgX, bgY, bgW, bgH);
+        ctx.restore();
+      }
+    }
+
+    // Fun Space Background Elements (220m+)
+    if (curM >= 200) {
+      const spaceAlpha = Math.min(1, (curM - 200) / 50);
+      ctx.save();
+      ctx.globalAlpha = spaceAlpha;
+      for (const s of stars) {
+        const tw = 0.5 + 0.5 * Math.sin(timeSec * 3 + s.tw);
+        ctx.fillStyle = `rgba(255, 255, 255, ${tw})`;
+        ctx.beginPath();
+        ctx.arc((s.x / WORLD_W) * w, s.y * h, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Planet & Moon props
+      ctx.font = '46px sans-serif';
+      ctx.fillText('🪐', w * 0.18, h * 0.24);
+      ctx.font = '32px sans-serif';
+      ctx.fillText('🌕', w * 0.82, h * 0.16);
+      ctx.restore();
+    } else if (curM >= 55 && curM < 220) {
+      // Fluffy clouds in sky / stratosphere
+      ctx.save();
+      ctx.fillStyle = curM >= 155 ? 'rgba(255, 210, 190, 0.35)' : 'rgba(255, 255, 255, 0.55)';
+      for (let c = 0; c < 4; c++) {
+        const cy = ((c * 190 - camY * 0.25) % (h + 120) + (h + 120)) % (h + 120) - 60;
+        const cx = ((c * 137 + timeSec * 12) % (w + 100)) - 50;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 48, 18, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 24, cy - 8, 30, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    const offsetX = (w - WORLD_W) / 2;
+    ctx.save();
+    ctx.translate(offsetX, 0);
+
+    for (const r of ropes) {
+      const ty = r.topY - camY;
+      const by = r.botY - camY;
+      if (by < -20 || ty > h + 20) continue;
+      ctx.strokeStyle = '#d4a373';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(r.x, ty); ctx.lineTo(r.x, by); ctx.stroke();
+      ctx.strokeStyle = '#8b5e34';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(r.x, ty); ctx.lineTo(r.x, by); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    for (const p of platforms) {
+      const sy = p.y - camY;
+      if (sy < -40 || sy > h + 60) continue;
+      drawPlatform(p, sy);
+    }
+
+    for (const tr of traps) {
+      const sy = tr.y - camY;
+      if (sy < -40 || sy > h + 40) continue;
+      if (tr.active) {
+        ctx.fillStyle = '#e63946';
+        ctx.strokeStyle = '#2b2118';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tr.x - 10, sy);
+        ctx.lineTo(tr.x - 4, sy - 20);
+        ctx.lineTo(tr.x + 2, sy);
+        ctx.lineTo(tr.x + 8, sy - 20);
+        ctx.lineTo(tr.x + 14, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(230, 57, 70, 0.5)';
+        ctx.fillRect(tr.x - 10, sy - 3, 20, 3);
+      }
+    }
+
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'center';
+    for (const l of lupins) {
+      const sy = l.y - camY;
+      if (sy < -40 || sy > h + 40) continue;
+      ctx.fillText('🐒', l.x, sy);
+    }
+    ctx.font = '18px sans-serif';
+    for (const b of bananas) {
+      const sy = b.y - camY;
+      if (sy < -40 || sy > h + 40) continue;
+      ctx.fillText('🍌', b.x, sy);
+    }
+
+    // Draw Flying Birds, Airplanes, UFOs
+    for (const f of flyers) {
+      const sy = f.y - camY;
+      if (sy < -50 || sy > h + 50) continue;
+      ctx.save();
+      ctx.translate(f.x, sy);
+      if (f.kind === 'plane') {
+        // Contrail behind airplane
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.lineTo(-f.dir * 38, -4);
+        ctx.stroke();
+        if (f.dir < 0) ctx.scale(-1, 1);
+        ctx.font = '28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✈️', 0, 6);
+      } else if (f.kind === 'bird') {
+        if (f.dir > 0) ctx.scale(-1, 1);
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🦅', 0, 6);
+      } else {
+        ctx.font = '26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🛸', 0, 6);
+      }
+      ctx.restore();
+    }
+
+    const top30 = leaderboard.slice(0, 30);
+    for (let i = 0; i < top30.length; i++) {
+      const r = top30[i];
+      const isMe = (myUserId && r.user_id === myUserId) || (!myUserId && r.name === nickname);
+      if (isMe) continue;
+      const spot = getGhostSpot(r.best_m, i);
+      const sy = spot.y - camY;
+      if (sy < -80 || sy > h + 80) continue;
+      drawSpriteChar(spot.x, sy, 1, 0, true, 0, 0.30, `${i + 1}위 ${r.name} (${r.best_m}m)`);
+    }
+
+    const blink = player.invuln > 0 && Math.floor(now / 80) % 2 === 0 ? 0.45 : 1.0;
+    drawSpriteChar(player.x, player.y - camY, player.facing, player.vx, player.grounded, player.walkFrame, blink, nickname || '나');
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 260 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, pt.life * 2);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y - camY, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.font = 'bold 15px Jua, sans-serif';
+    ctx.textAlign = 'center';
+    for (let i = floatingMsgs.length - 1; i >= 0; i--) {
+      const m = floatingMsgs[i];
+      m.y -= 30 * dt;
+      m.life -= dt;
+      if (m.life <= 0) { floatingMsgs.splice(i, 1); continue; }
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = '#2b2118';
+      ctx.lineWidth = 3;
+      ctx.strokeText(m.text, m.x, m.y - camY);
+      ctx.fillText(m.text, m.x, m.y - camY);
+    }
+
+    ctx.restore();
+
+    heightPill.textContent = `⛰️ ${curM}m / ${SUMMIT_M}m`;
+    bestPill.textContent = `⭐ 최고 ${bestHeight}m`;
+    const pct = Math.min(100, (curM / SUMMIT_M) * 100);
+    altFill.style.height = pct + '%';
+    altMarker.style.bottom = pct + '%';
+
+    requestAnimationFrame(loop);
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
